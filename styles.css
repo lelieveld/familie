@@ -240,6 +240,7 @@ main {
 
 .task-card.approved { border-color: var(--green); background: #ebfff5; }
 .task-card.rejected { border-color: var(--red); background: #fff0f4; }
+.task-card.visible { border-color: var(--sky); background: #eaf8ff; }
 .task-card.pending { border-color: var(--orange); background: #fff6e8; }
 
 .task-card {
@@ -278,6 +279,7 @@ main {
   width: 100%;
   justify-content: center;
   align-items: center;
+  gap: 8px;
   min-height: 40px;
   border-radius: 12px;
   background: var(--orange);
@@ -286,8 +288,27 @@ main {
   cursor: pointer;
 }
 
+.upload-label.uploading {
+  background: var(--sky);
+  cursor: wait;
+}
+
+.upload-label.uploading::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border: 3px solid rgba(37, 33, 59, .25);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin .75s linear infinite;
+}
+
 .upload-label input, .import-label input {
   display: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .notice {
@@ -508,17 +529,39 @@ main {
 
 .submission-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   margin-top: 10px;
 }
 
 .approve { background: var(--green); color: var(--white); }
 .reject { background: var(--red); color: var(--white); }
+.show-public, .confirm-delete { background: var(--sky); color: var(--ink); }
 
 .status-approved { color: var(--green); }
 .status-rejected { color: var(--red); }
+.status-visible { color: var(--blue); }
 .status-pending { color: var(--orange); }
+
+.admin-team-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.admin-team-row p {
+  margin: 0;
+}
+
+.delete-team-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 
 .import-label {
   display: inline-flex;
@@ -558,4 +601,7 @@ main {
   .score { grid-column: 2; }
   .download-row > * { width: 100%; }
   .submission-actions { grid-template-columns: 1fr; }
+  .admin-team-row { grid-template-columns: 1fr; }
+  .delete-team-actions { justify-content: stretch; }
+  .delete-team-actions button { width: 100%; }
 }

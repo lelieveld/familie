@@ -41,7 +41,6 @@ app.get("/api/state", async (req, res) => {
     teams: state.teams,
     juryWinnerId: state.juryWinnerId,
     submissions: state.submissions
-      .filter((submission) => submission.status !== "pending" || submission.teamId === teamId)
       .map((submission) => submission.status === "pending" ? withoutPhoto(submission) : submission)
   });
 });
@@ -64,6 +63,24 @@ app.post("/api/teams", async (req, res) => {
   }
   await writeState(state);
   res.json({ team, state });
+});
+
+app.delete("/api/teams/:id", async (req, res) => {
+  if (req.body.password !== ADMIN_PASSWORD) {
+    res.status(401).json({ error: "Wachtwoord klopt niet." });
+    return;
+  }
+  const state = await readState();
+  const teamExists = state.teams.some((team) => team.id === req.params.id);
+  if (!teamExists) {
+    res.status(404).json({ error: "Team niet gevonden." });
+    return;
+  }
+  state.teams = state.teams.filter((team) => team.id !== req.params.id);
+  state.submissions = state.submissions.filter((submission) => submission.teamId !== req.params.id);
+  if (state.juryWinnerId === req.params.id) state.juryWinnerId = "";
+  await writeState(state);
+  res.json({ ok: true });
 });
 
 app.post("/api/submissions", upload.single("photo"), async (req, res) => {
@@ -97,7 +114,7 @@ app.patch("/api/submissions/:id", async (req, res) => {
     res.status(401).json({ error: "Wachtwoord klopt niet." });
     return;
   }
-  if (!["approved", "rejected"].includes(req.body.status)) {
+  if (!["approved", "rejected", "visible"].includes(req.body.status)) {
     res.status(400).json({ error: "Onbekende status." });
     return;
   }

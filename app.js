@@ -43,7 +43,8 @@ const TASK_GROUPS = [
       "Maak een foto alsof jullie verdwaald zijn in Tilburg",
       "Maak een foto alsof jullie een toeristische reclame voor Tilburg maken",
       "Maak de meest overdreven familiefoto van de dag",
-      "Maak een groepsfoto waarbij één persoon ontbreekt maar toch ergens in beeld zit"
+      "Maak een groepsfoto waarbij één persoon ontbreekt maar toch ergens in beeld zit",
+      "Een foto waar {deelnemer} zich belachelijk maakt"
     ]
   }
 ];
@@ -82,7 +83,7 @@ const TASKS = TASK_GROUPS.flatMap((group, groupIndex) =>
   }))
 );
 
-const TOTAL_TASKS = 48;
+const TOTAL_TASKS = TASKS.length;
 const LOCAL_KEY = "lelieveld-tilburg-challenge-local-v2";
 const localPrefs = loadLocalPrefs();
 let state = {
@@ -140,7 +141,7 @@ async function refreshState() {
     };
     render();
   } catch {
-    alert("De server is nog niet bereikbaar. Start de app via Render of met npm start.");
+    alert("De server is nog niet bereikbaar. Open de app via je Render-link of lokaal via http://localhost:3000, niet via file://.");
   }
 }
 
@@ -153,25 +154,42 @@ function currentTeam() {
 }
 
 function teamScore(teamId) {
-  return state.submissions
-    .filter((submission) => submission.teamId === teamId && submission.status === "approved")
+  return latestSubmissionsForTeam(teamId)
+    .filter((submission) => submission.status === "approved")
     .reduce((sum, submission) => sum + submission.points, 0);
 }
 
 function completedTasks(teamId) {
   return new Set(
-    state.submissions
-      .filter((submission) => submission.teamId === teamId && submission.status === "approved")
+    latestSubmissionsForTeam(teamId)
+      .filter((submission) => submission.status === "approved")
       .map((submission) => submission.taskId)
   ).size;
 }
 
 function bestStatusForTask(teamId, taskId) {
-  const entries = state.submissions.filter((submission) => submission.teamId === teamId && submission.taskId === taskId);
-  if (entries.some((entry) => entry.status === "approved")) return "approved";
-  if (entries.some((entry) => entry.status === "pending")) return "pending";
-  if (entries.some((entry) => entry.status === "rejected")) return "rejected";
-  return "none";
+  return latestSubmission(teamId, taskId)?.status || "none";
+}
+
+function latestSubmission(teamId, taskId) {
+  return state.submissions
+    .filter((submission) => submission.teamId === teamId && submission.taskId === taskId)
+    .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0))[0] || null;
+}
+
+function latestSubmissionsForTeam(teamId) {
+  return TASKS.map((task) => latestSubmission(teamId, task.id)).filter(Boolean);
+}
+
+function displayTaskTitle(task, team = currentTeam()) {
+  if (!task.title.includes("{deelnemer}")) return task.title;
+  const names = team?.members?.length ? team.members : ["een teamlid"];
+  const index = Math.abs(hashCode(`${team?.id || "team"}-${task.id}`)) % names.length;
+  return task.title.replace("{deelnemer}", names[index]);
+}
+
+function hashCode(value) {
+  return String(value).split("").reduce((hash, char) => ((hash << 5) - hash) + char.charCodeAt(0), 0);
 }
 
 function showView(viewId) {
@@ -219,10 +237,12 @@ function renderTasks() {
   $("#taskList").innerHTML = TASK_GROUPS.map((group) => {
     const cards = group.items.map((title) => {
       const task = TASKS.find((item) => item.title === title && item.points === group.points);
+      const shownTitle = displayTaskTitle(task, team);
       const status = team ? bestStatusForTask(team.id, task.id) : "none";
       const statusText = {
         approved: "✅ Goedgekeurd",
         rejected: "❌ Afgekeurd",
+        visible: "👀 Zichtbaar, nog geen punten",
         pending: "🟠 Wacht op beoordeling",
         none: "📸 Nog geen foto"
       }[status];
@@ -230,7 +250,7 @@ function renderTasks() {
       return `
         <article class="task-card ${status}">
           <div class="task-top">
-            <strong>${escapeHtml(task.title)}</strong>
+            <strong>${escapeHtml(shownTitle)}</strong>
             <span class="points">🏆 ${task.points} ${task.points === 1 ? "punt" : "punten"}</span>
           </div>
           <div class="status">${statusText}</div>
@@ -251,24 +271,40 @@ function renderTasks() {
 async function handleUpload(event) {
   const team = currentTeam();
   if (!team) return;
+  const label = event.target.closest(".upload-label");
+  const originalLabel = label?.dataset.originalLabel || label?.textContent.trim() || "📸 Upload foto";
+  if (label) {
+    label.dataset.originalLabel = originalLabel;
+    label.classList.add("uploading");
+    label.childNodes[0].textContent = "Bezig met uploaden...";
+  }
   const task = TASKS.find((item) => item.id === event.target.dataset.task);
   const files = Array.from(event.target.files || []);
-  for (const file of files) {
-    const form = new FormData();
+  event.target.disabled = true;
+  try {
+    for (const file of files) {
+      const form = new FormData();
     form.append("teamId", team.id);
     form.append("taskId", task.id);
-    form.append("taskTitle", task.title);
-    form.append("points", task.points);
-    form.append("photo", file);
-    const response = await fetch("/api/submissions", { method: "POST", body: form });
-    if (!response.ok) {
-      alert("Deze foto kon niet worden geüpload. Probeer het nog een keer.");
-      continue;
+    form.append("taskTitle", displayTaskTitle(task, team));
+      form.append("points", task.points);
+      form.append("photo", file);
+      const response = await fetch("/api/submissions", { method: "POST", body: form });
+      if (!response.ok) {
+        alert("Deze foto kon niet worden geüpload. Probeer het nog een keer.");
+        continue;
+      }
+    }
+    alert("Foto ontvangen. Deze wordt later beoordeeld door de jury.");
+    event.target.value = "";
+    await refreshState();
+  } finally {
+    event.target.disabled = false;
+    if (label) {
+      label.classList.remove("uploading");
+      label.childNodes[0].textContent = originalLabel;
     }
   }
-  alert("Foto ontvangen. Deze wordt later beoordeeld door de jury.");
-  event.target.value = "";
-  await refreshState();
 }
 
 function renderRoute() {
@@ -294,9 +330,10 @@ function renderScores() {
       </article>`;
   }).join("") : `<p class="panel">Nog geen teams geregistreerd.</p>`;
 
-  const reviewed = state.submissions.filter((submission) => submission.status !== "pending");
   const groupedPhotos = TASKS.map((task) => {
-    const taskPhotos = reviewed.filter((submission) => submission.taskId === task.id);
+    const taskPhotos = state.teams
+      .map((team) => latestSubmission(team.id, task.id))
+      .filter((submission) => submission && submission.status !== "pending");
     if (!taskPhotos.length) return "";
     const photos = state.teams.flatMap((team) =>
       taskPhotos
@@ -307,7 +344,7 @@ function renderScores() {
             <article class="mini-photo">
               <img src="${photoSrc(submission)}" alt="${escapeHtml(submission.taskTitle)} van ${escapeHtml(team.name)}">
               <strong>${escapeHtml(team.name)}</strong>
-              <span class="status ${approved ? "status-approved" : "status-rejected"}">${approved ? "✅ Goedgekeurd" : "❌ Afgekeurd"}</span>
+              <span class="status ${statusClass(submission.status)}">${statusLabel(submission.status)}</span>
               <span>${approved ? submission.points : 0} punten</span>
               <button class="download-photo" data-download-photo="${submission.id}" type="button">Download foto</button>
             </article>`;
@@ -315,7 +352,7 @@ function renderScores() {
     ).join("");
     return `
       <section class="photo-question">
-        <h3>${escapeHtml(task.title)} <span class="points">🏆 ${task.points} ${task.points === 1 ? "punt" : "punten"}</span></h3>
+        <h3>${escapeHtml(displayTaskTitle(task, null))} <span class="points">🏆 ${task.points} ${task.points === 1 ? "punt" : "punten"}</span></h3>
         <div class="photo-compare">${photos}</div>
       </section>`;
   }).join("");
@@ -334,7 +371,14 @@ function renderAdmin() {
   $("#adminTeams").innerHTML = `
     <section class="panel">
       <h2>Teams</h2>
-      ${state.teams.length ? state.teams.map((team) => `<p><strong>${escapeHtml(team.name)}</strong> (${escapeHtml(team.members.join(", "))}) · ${teamScore(team.id)} punten</p>`).join("") : "<p>Nog geen teams.</p>"}
+      ${state.teams.length ? state.teams.map((team) => `
+        <div class="admin-team-row">
+          <p><strong>${escapeHtml(team.name)}</strong> (${escapeHtml(team.members.join(", "))}) · ${teamScore(team.id)} punten</p>
+          <div class="delete-team-actions">
+            <button class="small danger" data-delete-start="${team.id}" type="button">Team verwijderen</button>
+            <button class="small confirm-delete hidden" data-delete-confirm="${team.id}" type="button">Weet je het zeker?</button>
+          </div>
+        </div>`).join("") : "<p>Nog geen teams.</p>"}
     </section>`;
 
   fillSelect($("#juryWinner"), state.teams, "Kies winnaar");
@@ -342,25 +386,43 @@ function renderAdmin() {
 
   $("#adminSubmissions").innerHTML = state.submissions.length ? state.submissions.map((submission) => {
     const team = state.teams.find((item) => item.id === submission.teamId);
-    const statusClass = `status-${submission.status}`;
-    const statusLabel = { pending: "🟠 Wacht op beoordeling", approved: "✅ Goedgekeurd", rejected: "❌ Afgekeurd" }[submission.status];
     return `
       <article class="submission-card">
         <h3>${escapeHtml(submission.taskTitle)}</h3>
         <p><strong>Team:</strong> ${escapeHtml(team?.name || "Onbekend team")}</p>
         <p><strong>Teamleden:</strong> ${escapeHtml(team?.members.join(", ") || "-")}</p>
         <p><strong>Puntenwaarde:</strong> ${submission.points}</p>
-        <p class="${statusClass}"><strong>Status:</strong> ${statusLabel}</p>
+        <p class="${statusClass(submission.status)}"><strong>Status:</strong> ${statusLabel(submission.status)}</p>
         <img src="${photoSrc(submission)}" alt="${escapeHtml(submission.taskTitle)}">
         <div class="submission-actions">
           <button class="approve" data-approve="${submission.id}" type="button">✅ Goedkeuren</button>
+          <button class="show-public" data-visible="${submission.id}" type="button">👀 Tonen zonder punten</button>
           <button class="reject" data-reject="${submission.id}" type="button">❌ Afkeuren</button>
         </div>
       </article>`;
   }).join("") : `<p class="panel">Nog geen uploads.</p>`;
 
   $$("[data-approve]").forEach((button) => button.addEventListener("click", () => setSubmissionStatus(button.dataset.approve, "approved")));
+  $$("[data-visible]").forEach((button) => button.addEventListener("click", () => setSubmissionStatus(button.dataset.visible, "visible")));
   $$("[data-reject]").forEach((button) => button.addEventListener("click", () => setSubmissionStatus(button.dataset.reject, "rejected")));
+  $$("[data-delete-start]").forEach((button) => button.addEventListener("click", () => {
+    const confirmButton = $(`[data-delete-confirm="${button.dataset.deleteStart}"]`);
+    confirmButton?.classList.remove("hidden");
+  }));
+  $$("[data-delete-confirm]").forEach((button) => button.addEventListener("click", () => deleteTeam(button.dataset.deleteConfirm)));
+}
+
+function statusLabel(status) {
+  return {
+    approved: "✅ Goedgekeurd",
+    rejected: "❌ Afgekeurd",
+    visible: "👀 Zichtbaar, nog geen punten",
+    pending: "🟠 Wacht op beoordeling"
+  }[status] || "📸 Nog geen foto";
+}
+
+function statusClass(status) {
+  return `status-${status || "none"}`;
 }
 
 function fillSelect(select, items, emptyLabel) {
@@ -382,6 +444,23 @@ async function setSubmissionStatus(id, status) {
     return;
   }
   if (status === "approved" && !wasApproved) burstConfetti();
+  await refreshState();
+}
+
+async function deleteTeam(teamId) {
+  const response = await fetch(`/api/teams/${encodeURIComponent(teamId)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: state.adminPassword })
+  });
+  if (!response.ok) {
+    alert("Team verwijderen is niet gelukt.");
+    return;
+  }
+  if (state.currentTeamId === teamId) {
+    state.currentTeamId = null;
+    saveState();
+  }
   await refreshState();
 }
 
@@ -408,7 +487,7 @@ async function saveTeam() {
     body: JSON.stringify({ name, members })
   });
   if (!response.ok) {
-    alert("Team opslaan is niet gelukt.");
+    alert("Team opslaan is niet gelukt. Open de app via je Render-link of lokaal via http://localhost:3000, niet via file://.");
     return;
   }
   const result = await response.json();
@@ -455,19 +534,40 @@ async function downloadPhoto(id) {
   }
 }
 
-function makeCertificateCanvas(team) {
+async function makeCertificateCanvas(team) {
   const ranked = [...state.teams].sort((a, b) => teamScore(b.id) - teamScore(a.id));
   const position = ranked.findIndex((item) => item.id === team.id) + 1;
+  const certificatePhoto = latestCertificatePhoto(team.id);
   const canvas = document.createElement("canvas");
   canvas.width = 1400;
   canvas.height = 1000;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff9ec";
+
+  const gradient = ctx.createLinearGradient(0, 0, 1400, 1000);
+  gradient.addColorStop(0, "#fff1f8");
+  gradient.addColorStop(.45, "#e9fbff");
+  gradient.addColorStop(1, "#fff7c7");
+  ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ["#ffd43b", "#ff9f1c", "#23b26d", "#1976f3", "#ef476f"].forEach((color, colorIndex) => {
+    ctx.fillStyle = color;
+    for (let i = 0; i < 24; i += 1) {
+      const x = (colorIndex * 271 + i * 53) % 1360 + 20;
+      const y = (colorIndex * 149 + i * 71) % 920 + 40;
+      ctx.beginPath();
+      ctx.arc(x, y, 6 + (i % 4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
   ctx.fillStyle = "#1976f3";
-  ctx.fillRect(0, 0, canvas.width, 150);
+  roundRect(ctx, 70, 55, 1260, 145, 36);
+  ctx.fill();
   ctx.fillStyle = "#ffd43b";
-  ctx.fillRect(0, 850, canvas.width, 150);
+  roundRect(ctx, 90, 820, 1220, 115, 34);
+  ctx.fill();
+
   ctx.strokeStyle = "#ff9f1c";
   ctx.lineWidth = 18;
   ctx.strokeRect(45, 45, canvas.width - 90, canvas.height - 90);
@@ -478,28 +578,61 @@ function makeCertificateCanvas(team) {
   ctx.fillText("🏆 Familie Lelieveld Kampioen Tilburg 2026 🏆", 700, 96);
 
   ctx.fillStyle = "#25213b";
-  ctx.font = "bold 74px Arial";
-  wrapText(ctx, team.name, 700, 295, 1100, 82);
+  ctx.font = "bold 70px Arial";
+  wrapText(ctx, team.name, certificatePhoto ? 455 : 700, 310, certificatePhoto ? 660 : 1100, 78);
 
   ctx.font = "34px Arial";
-  wrapText(ctx, team.members.join(", "), 700, 440, 1100, 46);
+  wrapText(ctx, team.members.join(", "), certificatePhoto ? 455 : 700, 450, certificatePhoto ? 680 : 1100, 46);
 
   ctx.font = "bold 48px Arial";
-  ctx.fillText(`Eindscore: ${teamScore(team.id)} punten`, 700, 610);
-  ctx.fillText(`Eindpositie: ${position || "-"}`, 700, 690);
+  ctx.fillText(`Eindscore: ${teamScore(team.id)} punten`, certificatePhoto ? 455 : 700, 610);
+  ctx.fillText(`Eindpositie: ${position || "-"}`, certificatePhoto ? 455 : 700, 690);
+
+  if (certificatePhoto) {
+    try {
+      const image = await loadImage(photoSrc(certificatePhoto));
+      ctx.save();
+      ctx.translate(930, 500);
+      ctx.rotate(-0.045);
+      ctx.fillStyle = "#ffffff";
+      roundRect(ctx, -250, -255, 500, 510, 24);
+      ctx.fill();
+      ctx.strokeStyle = "#25213b";
+      ctx.lineWidth = 8;
+      roundRect(ctx, -225, -225, 450, 380, 18);
+      ctx.stroke();
+      ctx.save();
+      roundRect(ctx, -225, -225, 450, 380, 18);
+      ctx.clip();
+      drawImageCover(ctx, image, -225, -225, 450, 380);
+      ctx.restore();
+      ctx.fillStyle = "#25213b";
+      ctx.font = "bold 28px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(certificatePhoto.taskTitle || "Challenge foto", 0, 205);
+      ctx.restore();
+    } catch {
+      ctx.fillStyle = "#ffffff";
+      roundRect(ctx, 705, 270, 470, 360, 26);
+      ctx.fill();
+      ctx.fillStyle = "#25213b";
+      ctx.font = "bold 34px Arial";
+      ctx.fillText("Foto kon niet worden geladen", 940, 460);
+    }
+  }
 
   ctx.font = "30px Arial";
   ctx.fillText("De Grote Lelieveld Tilburg Challenge", 700, 910);
   return canvas;
 }
 
-function downloadCertificate(asPdf) {
+async function downloadCertificate(asPdf) {
   const team = state.teams.find((item) => item.id === $("#certificateTeam").value);
   if (!team) {
     alert("Kies eerst een team.");
     return;
   }
-  const canvas = makeCertificateCanvas(team);
+  const canvas = await makeCertificateCanvas(team);
   if (!asPdf) {
     canvas.toBlob((blob) => downloadBlob(blob, `certificaat-${cleanFileName(team.name)}.png`), "image/png");
     return;
@@ -562,6 +695,43 @@ function extensionFromUrl(url) {
 
 function photoSrc(submission) {
   return submission.imageUrl || submission.dataUrl || "";
+}
+
+function latestCertificatePhoto(teamId) {
+  return state.submissions
+    .filter((submission) => submission.teamId === teamId && submission.status !== "pending" && photoSrc(submission))
+    .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0))[0] || null;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+
+function drawImageCover(ctx, image, x, y, width, height) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const drawWidth = image.width * scale;
+  const drawHeight = image.height * scale;
+  ctx.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
+}
+
+function roundRect(ctx, x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
 }
 
 function downloadBlob(blob, fileName) {
