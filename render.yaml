@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: lelieveld-tilburg-challenge
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_PASSWORD
+        value: amade001
+      - key: DATA_DIR
+        value: /data
+      - key: CLOUDINARY_CLOUD_NAME
+        value: dd7n3pp4s
+      - key: CLOUDINARY_UPLOAD_PRESET
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+    disk:
+      name: challenge-data
+      mountPath: /data
+      sizeGB: 1

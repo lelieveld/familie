@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>De Grote Lelieveld Tilburg Challenge</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="confetti" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="back-button hidden" id="backButton" type="button" aria-label="Terug">‹</button>
+    <div>
+      <p class="kicker">Familiedag fotospeurtocht</p>
+      <h1>🏆 De Grote Lelieveld Tilburg Challenge 📸</h1>
+    </div>
+  </header>
+
+  <main>
+    <section id="homeView" class="view active">
+      <div class="hero">
+        <img src="lelieveld-hero.png" alt="Familie Lelieveld, dag die we gaan beleven in Tilburg">
+      </div>
+
+      <section class="panel" id="registerPanel">
+        <h2>Teamregistratie</h2>
+        <label>
+          Teamnaam
+          <input id="teamName" type="text" placeholder="Bijvoorbeeld: De Dwaalduiven">
+        </label>
+        <div class="member-head">
+          <span>Teamleden</span>
+          <button class="small secondary" id="addMember" type="button">➕ Teamlid toevoegen</button>
+        </div>
+        <div id="memberFields" class="member-fields"></div>
+        <button class="primary full" id="saveTeam" type="button">Start de challenge</button>
+      </section>
+
+      <section class="panel hidden" id="teamPanel">
+        <div class="team-summary">
+          <div>
+            <p class="label">Jullie team</p>
+            <h2 id="currentTeamName"></h2>
+            <p id="currentMembers"></p>
+          </div>
+          <button class="small secondary" id="changeTeam" type="button">Team wisselen</button>
+        </div>
+        <div class="progress-copy" id="progressCopy"></div>
+        <div class="progress-bar"><span id="teamProgressBar"></span></div>
+        <div class="badges" id="badges"></div>
+      </section>
+
+      <nav class="menu" aria-label="Hoofdmenu">
+        <button data-nav="tasksView" type="button">📸 Opdrachten</button>
+        <button data-nav="routeView" type="button">🗺️ Route</button>
+        <button data-nav="scoreView" type="button">🏆 Uitslag</button>
+        <button data-nav="rulesView" type="button">📋 Regels</button>
+        <button data-nav="adminView" type="button">🔐 Beheerder</button>
+      </nav>
+    </section>
+
+    <section id="tasksView" class="view">
+      <div class="section-title">
+        <p class="kicker">Maak per opdracht minimaal één foto</p>
+        <h2>📸 Opdrachten</h2>
+      </div>
+      <div id="taskList" class="task-list"></div>
+    </section>
+
+    <section id="routeView" class="view">
+      <div class="section-title">
+        <p class="kicker">Ongeveer 2,5 kilometer</p>
+        <h2>🗺️ Route door Tilburg</h2>
+      </div>
+      <section class="panel route-info">
+        <div><span>Startpunt</span><strong>Steam 013</strong></div>
+        <div><span>Eindpunt</span><strong>Pieter Vreedeplein</strong></div>
+        <div><span>Aanwezig</span><strong>om 13:30 op het eindpunt</strong></div>
+      </section>
+      <ol class="route-steps" id="routeSteps"></ol>
+      <section class="map-panel">
+        <h3>Eenvoudige kaartweergave</h3>
+        <div class="map-line" id="mapLine"></div>
+      </section>
+    </section>
+
+    <section id="scoreView" class="view">
+      <div class="section-title">
+        <p class="kicker">Alleen beoordeelde foto's zijn zichtbaar</p>
+        <h2>🏆 Uitslag</h2>
+      </div>
+      <div id="ranking" class="ranking"></div>
+      <div id="reviewedPhotos" class="reviewed-photos"></div>
+      <section class="panel">
+        <h2>Certificaat</h2>
+        <p>Kies een team en download het eindcertificaat als afbeelding of PDF.</p>
+        <select id="certificateTeam"></select>
+        <div class="download-row">
+          <button class="primary" id="downloadCertificateImage" type="button">Download afbeelding</button>
+          <button class="secondary" id="downloadCertificatePdf" type="button">Download PDF</button>
+        </div>
+      </section>
+    </section>
+
+    <section id="rulesView" class="view">
+      <div class="section-title">
+        <p class="kicker">Eerlijk spelen, veilig wandelen</p>
+        <h2>📋 Regels</h2>
+      </div>
+      <ul class="rules" id="rulesList"></ul>
+      <section class="jury-prize">
+        <h2>🏆 Creatiefste Lelieveld van Tilburg 2026</h2>
+        <p>Deze speciale juryprijs gaat naar de foto waar tijdens de pannenkoeken het hardst om wordt gelachen.</p>
+      </section>
+    </section>
+
+    <section id="adminView" class="view">
+      <div class="section-title">
+        <p class="kicker">Alleen voor de jury</p>
+        <h2>🔐 Beheerder</h2>
+      </div>
+      <section class="panel" id="loginPanel">
+        <label>
+          Wachtwoord
+          <input id="adminPassword" type="password" placeholder="Wachtwoord">
+        </label>
+        <button class="primary full" id="adminLogin" type="button">Inloggen</button>
+      </section>
+      <section class="admin-dashboard hidden" id="adminDashboard">
+        <div class="admin-actions">
+          <button class="secondary" id="adminLogout" type="button">Uitloggen</button>
+          <button class="secondary" id="exportData" type="button">Gegevens exporteren</button>
+          <label class="import-label">
+            Gegevens importeren
+            <input id="importData" type="file" accept="application/json">
+          </label>
+        </div>
+        <div id="adminTeams" class="admin-teams"></div>
+        <section class="panel">
+          <h2>Speciale Juryprijs</h2>
+          <select id="juryWinner"></select>
+          <button class="primary" id="saveJuryWinner" type="button">Winnaar opslaan</button>
+        </section>
+        <div id="adminSubmissions" class="admin-submissions"></div>
+      </section>
+    </section>
+  </main>
+
+  <template id="memberTemplate">
+    <div class="member-field">
+      <input type="text" placeholder="Naam teamlid">
+      <button class="icon danger" type="button" aria-label="Verwijder teamlid">×</button>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
