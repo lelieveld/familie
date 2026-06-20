@@ -3,22 +3,31 @@ const TASK_GROUPS = [
     label: "🟢 Makkelijk",
     points: 1,
     items: [
-      "Een rode fiets", "Een fiets met een mandje", "Een hond", "Een scooter",
-      "Een terras met minimaal 10 gasten", "Een opvallende voordeur", "Een straatnaambordje",
-      "Een winkel waar niemand ooit binnen is geweest", "Een gevel met bloemen", "Een hartje",
-      "Een gek uithangbord", "Een teamlid in een gekke pose", "Een trein", "Een koffiekopje",
-      "Een kunstwerk"
+      "Een straatnaambordje in de route",
+      "Een gek uithangbord",
+      "Een trein of iets dat met het station te maken heeft",
+      "Een kunstwerk in de stad",
+      "Een teamlid in een gekke pose",
+      "Een hartje dat ergens verstopt zit",
+      "Een terras op de route",
+      "Een foto waarop jullie doen alsof jullie toeristen zijn in Tilburg"
     ]
   },
   {
     label: "🟠 Moeilijk",
     points: 3,
     items: [
-      "Een gevel met een jaartal", "Een glas-in-loodraam", "Een oude brievenbus", "Een gevelsteen",
-      "Een deurklopper", "Een dier verwerkt in een gevel", "Een verwijzing naar Willem II",
-      "Een bijzonder raam", "Een pand waar je direct zou willen wonen", "Een straatkunstwerk",
-      "Een oud gebouw dat nu iets moderns is", "Een NS-logo", "Een spoorrail",
-      "Een gebouw waar oud en nieuw samenkomen", "Een verborgen doorgang"
+      "Een gevel met een jaartal",
+      "Een gevelsteen",
+      "Een verwijzing naar Willem II",
+      "Een straatkunstwerk",
+      "Een NS-logo",
+      "Een spoorrail of spoorwegdetail",
+      "Een gebouw waar oud en nieuw Tilburg samenkomen",
+      "Een verborgen doorgang",
+      "Een teamlid dat een standbeeld nadoet",
+      "Een teamlid dat een onbekende vraagt om mee te zwaaien op de foto",
+      "Een teamlid dat midden op straat doet alsof die verdwaald is"
     ]
   },
   {
@@ -39,12 +48,14 @@ const TASK_GROUPS = [
       "Maak een albumcover van The Lelievelds",
       "Maak een foto alsof jullie een beroemde boyband of meidengroep zijn",
       "Maak een renaissance-schilderij met alleen teamleden",
-      "Maak een kerstkaartfoto midden in de zomer",
       "Maak een foto alsof jullie verdwaald zijn in Tilburg",
       "Maak een foto alsof jullie een toeristische reclame voor Tilburg maken",
       "Maak de meest overdreven familiefoto van de dag",
       "Maak een groepsfoto waarbij één persoon ontbreekt maar toch ergens in beeld zit",
-      "Een foto waar {deelnemer} zich belachelijk maakt"
+      "Een foto waar {deelnemer} zich belachelijk maakt",
+      "Een foto waarop {deelnemer} een onbekende overtuigt om een duim omhoog te doen",
+      "Een foto waarop {deelnemer} doet alsof de LocHal een wereldwonder is",
+      "Een foto waarop jullie een mini-polonaise doen op een veilige plek"
     ]
   }
 ];
@@ -182,10 +193,12 @@ function latestSubmissionsForTeam(teamId) {
 }
 
 function displayTaskTitle(task, team = currentTeam()) {
-  if (!task.title.includes("{deelnemer}")) return task.title;
   const names = team?.members?.length ? team.members : ["een teamlid"];
   const index = Math.abs(hashCode(`${team?.id || "team"}-${task.id}`)) % names.length;
-  return task.title.replace("{deelnemer}", names[index]);
+  const name = names[index];
+  return task.title
+    .replaceAll("{deelnemer}", name)
+    .replace(/\been teamlid\b/gi, name);
 }
 
 function hashCode(value) {
