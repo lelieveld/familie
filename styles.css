@@ -408,14 +408,17 @@ main {
 }
 
 .map-line {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 10px;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 4px 14px;
+  scroll-snap-type: x mandatory;
 }
 
 .map-point {
   position: relative;
-  min-height: 92px;
+  flex: 0 0 145px;
+  min-height: 96px;
   display: grid;
   place-items: center;
   text-align: center;
@@ -424,6 +427,18 @@ main {
   background: #e8f6ff;
   border: 2px solid #a8dcff;
   font-weight: 900;
+  scroll-snap-align: start;
+}
+
+.map-point:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  right: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--blue);
+  font-size: 1.35rem;
+  z-index: 1;
 }
 
 .map-point::before {

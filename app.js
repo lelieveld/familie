@@ -61,18 +61,19 @@ const TASK_GROUPS = [
 ];
 
 const ROUTE = [
-  "Steam 013",
-  "Loop vanaf Steam 013 naar de LocHal.",
-  "Bekijk de LocHal en de Spoorzone.",
-  "Loop richting Station Tilburg.",
-  "Loop via de Stationsstraat naar de Willem II-straat.",
-  "Zoek de voormalige synagoge.",
-  "Bezoek het Helga Deen Tuintje.",
-  "Loop via de Tuinstraat naar de Nieuwlandstraat.",
-  "Wandel door het Dwaalgebied.",
-  "Ga richting Oude Markt.",
-  "Loop door de Heuvelstraat.",
-  "Eindig op het Pieter Vreedeplein."
+  "Start bij Steam 013. Verzamel buiten met je team, check of iedereen erbij is en maak eventueel alvast een startfoto.",
+  "Loop rustig richting de LocHal. Kijk onderweg goed naar gevels, borden, fietsen, kunst en kleine details die opdrachten kunnen opleveren.",
+  "Neem bij de LocHal even de tijd. Maak foto's van het gebouw, de grote ramen, de industriële details en alles wat typisch Spoorzone voelt.",
+  "Wandel door de Spoorzone richting Station Tilburg. Let op spoorrails, oude fabriekselementen, moderne gebouwen en NS-details.",
+  "Steek door richting de Stationsstraat. Blijf op de stoep, wacht netjes bij oversteekplaatsen en gebruik dit stuk voor gekke teamfoto's.",
+  "Loop via de Stationsstraat naar de Willem II-straat. Kijk omhoog naar jaartallen, gevelstenen, bijzondere ramen en verwijzingen naar Willem II.",
+  "Zoek in de Willem II-straat de voormalige synagoge. Maak hier een duidelijke foto van de buitenkant en kijk ook naar details in de gevel.",
+  "Ga daarna naar het Helga Deen Tuintje. Neem hier even een rustiger moment en maak een foto die laat zien dat jullie deze plek hebben gevonden.",
+  "Loop via de Tuinstraat naar de Nieuwlandstraat. Dit is een goed stuk voor opdrachten met deuren, ramen, kleine winkels en opvallende straatdetails.",
+  "Wandel door het Dwaalgebied. Kies niet alleen de grootste straat: kijk ook in zijstraatjes en hofjes, maar blijf samen als team.",
+  "Ga richting de Oude Markt. Onderweg kom je vaak terrassen, uithangborden en mensen tegen; vraag altijd vriendelijk als een onbekende op de foto moet.",
+  "Loop door de Heuvelstraat richting het Pieter Vreedeplein. Dit is een drukker stuk, dus let goed op elkaar en maak geen foto's midden in de looproute.",
+  "Eindig op het Pieter Vreedeplein. Zorg dat jullie uiterlijk om 13:30 op het eindpunt zijn en upload de laatste foto's voordat de jury gaat kijken."
 ];
 
 const RULES = [
@@ -844,4 +845,5 @@ function wireEvents() {
 
 wireEvents();
 addMemberField();
+render();
 refreshState();
